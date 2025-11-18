@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple To-Do List</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#7dd3fc;
+      --muted:#94a3b8;
+      --success:#86efac;
+      --danger:#fda4af;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#071224 0%, #0f1724 100%);
+      color:#e6eef6;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .card{
+      width:100%;
+      max-width:720px;
+      background:linear-gradient(180deg,var(--card), rgba(16,24,40,0.9));
+      border-radius:12px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.7);
+      padding:20px;
+      overflow:hidden;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    h1{
+      font-size:1.25rem;
+      margin:0;
+      letter-spacing:0.2px;
+    }
+    p.lead{
+      margin:0;
+      font-size:0.85rem;
+      color:var(--muted);
+    }
+
+    form.add{
+      display:flex;
+      gap:8px;
+      margin:14px 0 18px;
+    }
+    .input{
+      flex:1;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      background:rgba(255,255,255,0.02);
+      padding:8px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    .input input{
+      flex:1;
+      background:transparent;
+      border:0;
+      outline:none;
+      color:inherit;
+      font-size:1rem;
+      padding:8px;
+    }
+    button.btn{
+      background:var(--accent);
+      color:#012029;
+      border:0;
+      padding:9px 14px;
+      border-radius:10px;
+      font-weight:600;
+      cursor:pointer;
+      transition:transform .08s ease;
+    }
+    button.btn:active{transform:scale(.98)}
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      justify-content:flex-end;
+      margin-bottom:8px;
+    }
+    .controls button{
+      background:transparent;
+      color:var(--muted);
+      border:1px solid rgba(255,255,255,0.03);
+      padding:6px 10px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+
+    ul.list{
+      list-style:none;
+      margin:0;
+      padding:0;
+      max-height:420px;
+      overflow:auto;
+    }
+    li.item{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:10px;
+      border-radius:8px;
+      margin-bottom:8px;
+      background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02));
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .checkbox{
+      width:20px;
+      height:20px;
+      border-radius:6px;
+      border:1px solid rgba(255,255,255,0.06);
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      flex:0 0 20px;
+    }
+    .checkbox svg{width:14px;height:14px;opacity:0;transition:opacity .12s}
+    .checkbox.checked{background:var(--success); border-color:rgba(0,0,0,0.1)}
+    .checkbox.checked svg{opacity:1}
+
+    .content{
+      flex:1;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width:0;
+    }
+    .text{
+      font-size:0.98rem;
+      word-break:break-word;
+    }
+    .text.done{
+      text-decoration:line-through;
+      color:var(--muted);
+    }
+    .meta{
+      font-size:0.78rem;
+      color:var(--muted);
+      white-space:nowrap;
+      margin-left:6px;
+    }
+
+    .actions{
+      display:flex;
+      gap:6px;
+      align-items:center;
+      margin-left:6px;
+    }
+    .icon-btn{
+      background:transparent;
+      border:0;
+      padding:6px;
+      border-radius:8px;
+      cursor:pointer;
+      color:var(--muted);
+    }
+    .icon-btn:hover{color:var(--accent)}
+
+    .empty{
+      text-align:center;
+      color:var(--muted);
+      padding:18px 10px;
+    }
+
+    footer{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-top:12px;
+      color:var(--muted);
+      font-size:0.9rem;
+    }
+
+    /* small screens */
+    @media (max-width:520px){
+      .controls{flex-wrap:wrap}
+      h1{font-size:1.1rem}
+    }
+  </style>
+</head>
+<body>
+  <main class="card" role="application" aria-labelledby="title">
+    <header>
+      <div>
+        <h1 id="title">My To-Do List</h1>
+        <p class="lead">Add tasks, mark done, edit or delete. Saved locally in your browser.</p>
+      </div>
+      <div style="text-align:right">
+        <small class="lead" id="clock" aria-hidden="true"></small>
+      </div>
+    </header>
+
+    <form class="add" id="addForm" onsubmit="return false;">
+      <div class="input" role="search">
+        <input id="taskInput" type="text" placeholder="Add a new task and press Enter or click Add" aria-label="New task" />
+      </div>
+      <button class="btn" id="addBtn" aria-label="Add task">Add</button>
+    </form>
+
+    <div class="controls" aria-hidden="false">
+      <button id="clearCompleted" title="Clear completed">Clear completed</button>
+      <button id="clearAll" title="Remove all tasks">Clear all</button>
+      <div style="flex:1"></div>
+      <button id="sortBtn" title="Toggle sort">Sort: <span id="sortMode">Newest</span></button>
+    </div>
+
+    <ul class="list" id="list" aria-live="polite"></ul>
+    <div id="empty" class="empty" hidden>No tasks yet — add something to get started ✨</div>
+
+    <footer>
+      <div id="counts">0 tasks</div>
+      <div style="font-size:.8rem">Built with HTML · CSS · JS</div>
+    </footer>
+  </main>
+
+  <script>
+    // Simple to-do app logic
+    const STORAGE_KEY = 'simple_todo_items_v1';
+    const taskInput = document.getElementById('taskInput');
+    const addBtn = document.getElementById('addBtn');
+    const listEl = document.getElementById('list');
+    const countsEl = document.getElementById('counts');
+    const emptyEl = document.getElementById('empty');
+    const clearCompletedBtn = document.getElementById('clearCompleted');
+    const clearAllBtn = document.getElementById('clearAll');
+    const sortBtn = document.getElementById('sortBtn');
+    const sortModeEl = document.getElementById('sortMode');
+    const clockEl = document.getElementById('clock');
+
+    let items = loadItems(); // array of {id, text, done, createdAt}
+    let sortNewest = true;
+
+    function nowString(){
+      const d = new Date();
+      return d.toLocaleString();
+    }
+    function updateClock(){
+      clockEl.textContent = new Date().toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function saveItems(){
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        console.warn('Failed to save locally', e);
+      }
+    }
+    function loadItems(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){
+        return [];
+      }
+    }
+
+    function render(){
+      listEl.innerHTML = '';
+      if(items.length === 0){
+        emptyEl.hidden = false;
+      } else {
+        emptyEl.hidden = true;
+      }
+
+      const toShow = [...items].sort((a,b) => sortNewest ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+
+      toShow.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'item';
+        li.dataset.id = item.id;
+
+        const chk = document.createElement('button');
+        chk.className = 'checkbox' + (item.done ? ' checked' : '');
+        chk.setAttribute('aria-label', item.done ? 'Mark as not done' : 'Mark as done');
+        chk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+        const content = document.createElement('div');
+        content.className = 'content';
+
+        const textEl = document.createElement('div');
+        textEl.className = 'text' + (item.done ? ' done' : '');
+        textEl.textContent = item.text;
+        textEl.title = 'Double-click to edit';
+        textEl.tabIndex = 0;
+        textEl.setAttribute('role','textbox');
+        textEl.setAttribute('aria-label','Task: ' + item.text);
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = new Date(item.createdAt).toLocaleString();
+
+        content.appendChild(textEl);
+        content.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'icon-btn';
+        editBtn.innerHTML = '✏️';
+        editBtn.title = 'Edit';
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'icon-btn';
+        delBtn.innerHTML = '🗑️';
+        delBtn.title = 'Delete';
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        li.appendChild(chk);
+        li.appendChild(content);
+        li.appendChild(actions);
+        listEl.appendChild(li);
+
+        // Events
+        chk.addEventListener('click', () => {
+          toggleDone(item.id);
+        });
+
+        delBtn.addEventListener('click', () => {
+          removeItem(item.id);
+        });
+
+        editBtn.addEventListener('click', () => {
+          startEdit(textEl, item.id);
+        });
+
+        // double-click or Enter/space on text to edit
+        textEl.addEventListener('dblclick', () => startEdit(textEl, item.id));
+        textEl.addEventListener('keydown', (e) => {
+          if(e.key === 'Enter') startEdit(textEl, item.id);
+        });
+      });
+
+      countsEl.textContent = items.length + ' task' + (items.length !== 1 ? 's' : '') + ' • ' +
+        items.filter(i=>i.done).length + ' done';
+      sortModeEl.textContent = sortNewest ? 'Newest' : 'Oldest';
+    }
+
+    function addItem(text){
+      if(!text || !text.trim()) return;
+      const itm = { id: cryptoRandomId(), text: text.trim(), done:false, createdAt: Date.now() };
+      items.push(itm);
+      saveItems();
+      render();
+    }
+
+    function cryptoRandomId(){
+      // short random id
+      return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+    }
+
+    function removeItem(id){
+      items = items.filter(i => i.id !== id);
+      saveItems();
+      render();
+    }
+
+    function toggleDone(id){
+      const it = items.find(i => i.id === id);
+      if(!it) return;
+      it.done = !it.done;
+      saveItems();
+      render();
+    }
+
+    function startEdit(textEl, id){
+      const it = items.find(i => i.id === id);
+      if(!it) return;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = it.text;
+      input.style.width = '100%';
+      input.style.fontSize = '1rem';
+      input.style.padding = '6px';
+      input.style.borderRadius = '6px';
+      input.style.border = '1px solid rgba(255,255,255,0.06)';
+      textEl.replaceWith(input);
+      input.focus();
+      input.select();
+
+      function finish(save){
+        if(save){
+          it.text = input.value.trim() || it.text;
+          saveItems();
+        }
+        render();
+      }
+
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter') finish(true);
+        if(e.key === 'Escape') finish(false);
+      });
+    }
+
+    // Clear completed and clear all
+    clearCompletedBtn.addEventListener('click', () => {
+      items = items.filter(i => !i.done);
+      saveItems();
+      render();
+    });
+    clearAllBtn.addEventListener('click', () => {
+      if(confirm('Remove all tasks?')) {
+        items = [];
+        saveItems();
+        render();
+      }
+    });
+
+    // Add via button or Enter
+    function handleAdd(){
+      const val = taskInput.value;
+      if(!val.trim()) return;
+      addItem(val);
+      taskInput.value = '';
+      taskInput.focus();
+    }
+    addBtn.addEventListener('click', handleAdd);
+    taskInput.addEventListener('keydown', (e)=> {
+      if(e.key === 'Enter'){
+        handleAdd();
+      }
+    });
+
+    // Sort toggle
+    sortBtn.addEventListener('click', () => {
+      sortNewest = !sortNewest;
+      render();
+    });
+
+    // Initialize drag+drop hint: not implemented to keep simple
+
+    // initial render
+    render();
+  </script>
+</body>
+</html>
